@@ -7,21 +7,34 @@ import (
 )
 
 type Posting struct {
-	Title              string          `json:"title"`
-	HiringOrganization *Organization   `json:"hiringOrganization,omitempty"`
-	DatePosted         string          `json:"datePosted,omitempty"`
-	ValidThrough       string          `json:"validThrough,omitempty"`
-	URL                string          `json:"url,omitempty"`
-	EmploymentTypes    []string        `json:"employmentType,omitempty"`
-	Locations          []Location      `json:"jobLocation,omitempty"`
-	DescriptionText    string          `json:"descriptionText,omitempty"`
-	RawJSONLD          json.RawMessage `json:"rawJSONLD"`
+	Title                string          `json:"title"`
+	HiringOrganization   *Organization   `json:"hiringOrganization,omitempty"`
+	DatePosted           string          `json:"datePosted,omitempty"`
+	ValidThrough         string          `json:"validThrough,omitempty"`
+	URL                  string          `json:"url,omitempty"`
+	Identifier           string          `json:"identifier,omitempty"`
+	OccupationalCategory string          `json:"occupationalCategory,omitempty"`
+	ImmediateStart       *bool           `json:"jobImmediateStart,omitempty"`
+	StartDate            string          `json:"jobStartDate,omitempty"`
+	BaseSalary           *Salary         `json:"baseSalary,omitempty"`
+	EmploymentTypes      []string        `json:"employmentType,omitempty"`
+	Locations            []Location      `json:"jobLocation,omitempty"`
+	DescriptionText      string          `json:"descriptionText,omitempty"`
+	RawJSONLD            json.RawMessage `json:"rawJSONLD"`
 }
 
 type Organization struct {
-	Name string `json:"name"`
-	URL  string `json:"url,omitempty"`
-	Logo string `json:"logo,omitempty"`
+	Name   string `json:"name"`
+	URL    string `json:"url,omitempty"`
+	Logo   string `json:"logo,omitempty"`
+	SameAs string `json:"sameAs,omitempty"`
+}
+
+type Salary struct {
+	Currency      string   `json:"currency"`
+	MinimumAmount *float64 `json:"minimumAmount,omitempty"`
+	MaximumAmount *float64 `json:"maximumAmount,omitempty"`
+	Unit          string   `json:"unit"`
 }
 
 type Location struct {

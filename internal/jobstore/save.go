@@ -93,6 +93,25 @@ func saveRelations(ctx context.Context, tx pgx.Tx, jobID int64, job Job) error {
 			return fmt.Errorf("save employment type: %w", err)
 		}
 	}
+	return saveCompensation(ctx, tx, jobID, job.Compensation)
+}
+
+func saveCompensation(ctx context.Context, tx pgx.Tx, jobID int64, compensation *Compensation) error {
+	if compensation == nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM job_compensations WHERE job_id = $1`, jobID); err != nil {
+			return fmt.Errorf("remove compensation: %w", err)
+		}
+		return nil
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO job_compensations
+		(job_id, minimum_amount, maximum_amount, currency_code, unit)
+		VALUES ($1, $2, $3, $4, $5) ON CONFLICT (job_id) DO UPDATE SET
+		minimum_amount = EXCLUDED.minimum_amount, maximum_amount = EXCLUDED.maximum_amount,
+		currency_code = EXCLUDED.currency_code, unit = EXCLUDED.unit`,
+		jobID, compensation.MinimumAmount, compensation.MaximumAmount, compensation.CurrencyCode, compensation.Unit)
+	if err != nil {
+		return fmt.Errorf("save compensation: %w", err)
+	}
 	return nil
 }
 

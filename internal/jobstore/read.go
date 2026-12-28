@@ -81,6 +81,16 @@ func readJob(ctx context.Context, tx pgx.Tx, id int64) (Job, error) {
 	if err != nil {
 		return Job{}, fmt.Errorf("read job sources: %w", err)
 	}
+	var compensation Compensation
+	err = tx.QueryRow(ctx, `SELECT minimum_amount, maximum_amount, currency_code, unit
+		FROM job_compensations WHERE job_id = $1`, id).Scan(
+		&compensation.MinimumAmount, &compensation.MaximumAmount, &compensation.CurrencyCode, &compensation.Unit)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return Job{}, fmt.Errorf("read compensation: %w", err)
+	}
+	if err == nil {
+		job.Compensation = &compensation
+	}
 	return job, nil
 }
 
