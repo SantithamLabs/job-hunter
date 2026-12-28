@@ -21,6 +21,13 @@ one JSON result per file to stdout, including readable description text and the
 original JobPosting JSON. Errors go to stderr; other files continue processing,
 and any extraction error results in a non-zero exit status.
 
+Use `go run ./cmd/importer import FILE.html [FILE.html ...]` to save downloaded
+Arbeitsagentur job pages to the configured database. This reads local files only.
+It prints the saved job ID and source reference per posting. Reimporting a source
+updates the existing job; individual errors are reported while other postings
+continue, with a non-zero exit status if any failed. Missing optional fields
+replace previous values with unknown values, including a previously stored salary.
+
 The default HTTP address is `127.0.0.1:8080`; override it with `HTTP_ADDR`.
 `GET /health/live` checks liveness; `GET /health/ready` also checks the database
 and returns HTTP 503 when it is unavailable.

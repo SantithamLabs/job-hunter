@@ -127,14 +127,19 @@ func parseNodes(data []byte, path string, depth int) ([]Posting, error) {
 
 func parsePosting(data []byte) (Posting, error) {
 	var source struct {
-		Title              string          `json:"title"`
-		HiringOrganization *Organization   `json:"hiringOrganization"`
-		DatePosted         string          `json:"datePosted"`
-		ValidThrough       string          `json:"validThrough"`
-		URL                string          `json:"url"`
-		EmploymentTypes    json.RawMessage `json:"employmentType"`
-		Locations          json.RawMessage `json:"jobLocation"`
-		Description        string          `json:"description"`
+		Title                string          `json:"title"`
+		HiringOrganization   *Organization   `json:"hiringOrganization"`
+		DatePosted           string          `json:"datePosted"`
+		ValidThrough         string          `json:"validThrough"`
+		URL                  string          `json:"url"`
+		EmploymentTypes      json.RawMessage `json:"employmentType"`
+		Locations            json.RawMessage `json:"jobLocation"`
+		Description          string          `json:"description"`
+		Identifier           json.RawMessage `json:"identifier"`
+		OccupationalCategory string          `json:"occupationalCategory"`
+		ImmediateStart       *bool           `json:"jobImmediateStart"`
+		StartDate            string          `json:"jobStartDate"`
+		BaseSalary           json.RawMessage `json:"baseSalary"`
 	}
 	if err := json.Unmarshal(data, &source); err != nil {
 		return Posting{}, fmt.Errorf("unsupported field value: %w", err)
@@ -159,6 +164,7 @@ func parsePosting(data []byte) (Posting, error) {
 	}
 	for _, field := range []struct{ name, value string }{
 		{"datePosted", source.DatePosted}, {"validThrough", source.ValidThrough},
+		{"jobStartDate", source.StartDate},
 	} {
 		if field.value == "" {
 			continue
@@ -178,11 +184,21 @@ func parsePosting(data []byte) (Posting, error) {
 	if err != nil {
 		return Posting{}, fmt.Errorf("description: %w", err)
 	}
+	identifier, err := parseIdentifier(source.Identifier)
+	if err != nil {
+		return Posting{}, fmt.Errorf("identifier: %w", err)
+	}
+	salary, err := parseSalary(source.BaseSalary)
+	if err != nil {
+		return Posting{}, fmt.Errorf("baseSalary: %w", err)
+	}
 	return Posting{
 		Title: source.Title, HiringOrganization: source.HiringOrganization,
 		DatePosted: source.DatePosted, ValidThrough: source.ValidThrough, URL: source.URL,
 		EmploymentTypes: employmentTypes, Locations: locations,
 		DescriptionText: description,
-		RawJSONLD:       bytes.Clone(data),
+		Identifier:      identifier, OccupationalCategory: source.OccupationalCategory,
+		ImmediateStart: source.ImmediateStart, StartDate: source.StartDate, BaseSalary: salary,
+		RawJSONLD: bytes.Clone(data),
 	}, nil
 }

@@ -23,7 +23,7 @@ func New(pool *pgxpool.Pool) *Store {
 	return &Store{pool: pool}
 }
 
-// Save replaces the job's fields, locations, contacts and employment types.
+// Save replaces the job's fields, locations, contacts, employment types and compensation.
 // Identity comes from source; IDs and Sources in job are read-only output.
 func (s *Store) Save(ctx context.Context, source SourcePosting, job Job) (int64, error) {
 	if strings.TrimSpace(source.BaseURL) == "" || strings.TrimSpace(source.Name) == "" || strings.TrimSpace(source.URL) == "" {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/haikoschol/job-hunter/internal/config"
 	"github.com/haikoschol/job-hunter/internal/database"
+	"github.com/haikoschol/job-hunter/internal/jobstore"
 )
 
 func main() {
@@ -18,15 +19,20 @@ func main() {
 
 func run() int {
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
+	importRequested := false
 	if len(os.Args) > 1 {
 		if os.Args[1] == "extract" && len(os.Args) > 2 {
 			return extractFiles(os.Args[2:], os.Stdout, logger)
 		}
-		fmt.Fprintln(os.Stderr, "usage: importer [extract FILE.html ...]")
-		if len(os.Args) == 2 && (os.Args[1] == "--help" || os.Args[1] == "-h") {
-			return 0
+		if os.Args[1] == "import" && len(os.Args) > 2 {
+			importRequested = true
+		} else {
+			fmt.Fprintln(os.Stderr, "usage: importer [extract FILE.html ... | import FILE.html ...]")
+			if len(os.Args) == 2 && (os.Args[1] == "--help" || os.Args[1] == "-h") {
+				return 0
+			}
+			return 1
 		}
-		return 1
 	}
 	cfg, err := config.Load()
 	if err != nil {
@@ -45,6 +51,9 @@ func run() int {
 		return 1
 	}
 	defer pool.Close()
+	if importRequested {
+		return importFiles(ctx, jobstore.New(pool), os.Args[2:], os.Stdout, logger)
+	}
 	logger.Info("ok")
 	return 0
 }

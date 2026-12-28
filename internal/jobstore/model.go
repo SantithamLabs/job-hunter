@@ -21,9 +21,17 @@ type Job struct {
 	Locations              []Location
 	Contacts               []Contact
 	EmploymentTypes        []string
+	Compensation           *Compensation
 	Sources                []SourcePosting
 	CreatedAt              time.Time
 	UpdatedAt              time.Time
+}
+
+type Compensation struct {
+	MinimumAmount *float64
+	MaximumAmount *float64
+	CurrencyCode  string
+	Unit          string
 }
 
 type Employer struct {
