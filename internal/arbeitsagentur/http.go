@@ -73,7 +73,7 @@ func (f *fetcher) follow(ctx context.Context, rawURL string) ([]byte, error) {
 		if err != nil {
 			return nil, errors.New("invalid retrieval request")
 		}
-		request.Header.Set("User-Agent", "JobHunter/1.0 (+https://github.com/haikoschol/job-hunter)")
+		request.Header.Set("User-Agent", "JobHunter/1.0")
 		request.Header.Set("Accept", "text/html,application/xhtml+xml")
 		f.next = time.Now().Add(f.interval)
 		response, err := f.client.Do(request)
