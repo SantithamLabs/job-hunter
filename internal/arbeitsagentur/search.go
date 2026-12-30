@@ -15,11 +15,15 @@ import (
 )
 
 type SearchOptions struct {
+	RequestOptions
 	Terms    []string
 	Location string
 	Radius   int
 	Limit    int
 	MaxPages int
+}
+
+type RequestOptions struct {
 	Interval time.Duration
 	Timeout  time.Duration
 	Retries  int
@@ -40,6 +44,10 @@ func (o SearchOptions) Validate() error {
 	if o.Limit < 1 || o.MaxPages < 1 {
 		return errors.New("limit and max-pages must be positive")
 	}
+	return o.RequestOptions.Validate()
+}
+
+func (o RequestOptions) Validate() error {
 	if o.Interval < time.Second || o.Interval > time.Hour || o.Timeout <= 0 || o.Timeout > 10*time.Minute {
 		return errors.New("interval must be between one second and one hour; timeout must be positive and at most ten minutes")
 	}

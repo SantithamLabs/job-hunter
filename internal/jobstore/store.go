@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -13,6 +14,7 @@ import (
 var (
 	ErrNotFound       = errors.New("job posting not found")
 	ErrSourceConflict = errors.New("source identifiers refer to different postings")
+	ErrSourceChanged  = errors.New("source posting changed during retrieval; retry refresh")
 )
 
 type Store struct {
@@ -26,6 +28,14 @@ func New(pool *pgxpool.Pool) *Store {
 // Save replaces the job's fields, locations, contacts, employment types and compensation.
 // Identity comes from source; IDs and Sources in job are read-only output.
 func (s *Store) Save(ctx context.Context, source SourcePosting, job Job) (int64, error) {
+	return s.save(ctx, source, job, nil)
+}
+
+func (s *Store) SaveIfUnchanged(ctx context.Context, previous SourcePosting, source SourcePosting, job Job) (int64, error) {
+	return s.save(ctx, source, job, &previous)
+}
+
+func (s *Store) save(ctx context.Context, source SourcePosting, job Job, previous *SourcePosting) (int64, error) {
 	if strings.TrimSpace(source.BaseURL) == "" || strings.TrimSpace(source.Name) == "" || strings.TrimSpace(source.URL) == "" {
 		return 0, errors.New("source base URL, name and posting URL are required")
 	}
@@ -42,6 +52,9 @@ func (s *Store) Save(ctx context.Context, source SourcePosting, job Job) (int64,
 		known, err := findSource(ctx, tx, source.SourceKey)
 		if err != nil && !errors.Is(err, ErrNotFound) {
 			return err
+		}
+		if previous != nil && (known.id == 0 || known.id != previous.ID || !known.updatedAt.Equal(previous.UpdatedAt)) {
+			return ErrSourceChanged
 		}
 		if err == nil {
 			jobID = known.jobID
@@ -61,7 +74,10 @@ func (s *Store) Save(ctx context.Context, source SourcePosting, job Job) (int64,
 			return err
 		}
 		if source.Status == "" {
-			source.Status = "unknown"
+			source.Status = known.status
+			if source.Status == "" {
+				source.Status = "unknown"
+			}
 		}
 		if known.id != 0 {
 			_, err = tx.Exec(ctx, `
@@ -76,7 +92,7 @@ func (s *Store) Save(ctx context.Context, source SourcePosting, job Job) (int64,
 		if err != nil {
 			return fmt.Errorf("save source posting: %w", err)
 		}
-		return nil
+		return syncJobStatus(ctx, tx, jobID)
 	})
 	if err != nil {
 		return 0, err
@@ -88,11 +104,13 @@ type sourceMatch struct {
 	id         int64
 	jobID      int64
 	externalID string
+	status     string
+	updatedAt  time.Time
 }
 
 func findSource(ctx context.Context, tx pgx.Tx, key SourceKey) (sourceMatch, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT js.id, js.job_id, COALESCE(js.external_id, '')
+		SELECT js.id, js.job_id, COALESCE(js.external_id, ''), js.status, js.updated_at
 		FROM job_sources js JOIN sources s ON s.id = js.source_id
 		WHERE s.base_url = $1 AND
 			(($2 <> '' AND js.external_id = $2) OR ($3 <> '' AND js.url = $3))
@@ -106,7 +124,7 @@ func findSource(ctx context.Context, tx pgx.Tx, key SourceKey) (sourceMatch, err
 		if match.id != 0 {
 			return sourceMatch{}, ErrSourceConflict
 		}
-		if err := rows.Scan(&match.id, &match.jobID, &match.externalID); err != nil {
+		if err := rows.Scan(&match.id, &match.jobID, &match.externalID, &match.status, &match.updatedAt); err != nil {
 			return sourceMatch{}, fmt.Errorf("read source identity: %w", err)
 		}
 	}

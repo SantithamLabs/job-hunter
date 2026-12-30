@@ -74,4 +74,5 @@ type SourcePosting struct {
 	Status      string
 	FirstSeenAt time.Time
 	LastSeenAt  time.Time
+	UpdatedAt   time.Time
 }

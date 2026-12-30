@@ -17,6 +17,7 @@ import (
 )
 
 var ErrBlocked = errors.New("portal access blocked; import stopped")
+var ErrRemoved = errors.New("source posting is no longer available")
 
 type fetcher struct {
 	client   *http.Client
@@ -30,7 +31,7 @@ type temporaryError struct{ message string }
 
 func (e *temporaryError) Error() string { return e.message }
 
-func newFetcher(options SearchOptions, logger *slog.Logger) *fetcher {
+func newFetcher(options RequestOptions, logger *slog.Logger) *fetcher {
 	return &fetcher{
 		client: &http.Client{Timeout: options.Timeout, CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
@@ -131,7 +132,7 @@ func readResponse(response *http.Response) ([]byte, error) {
 	if status == 408 || status == 425 || status == 500 || status == 502 || status == 503 || status == 504 {
 		return nil, &temporaryError{fmt.Sprintf("HTTP %d", status)}
 	}
-	if status != http.StatusOK {
+	if status != http.StatusOK && status != http.StatusNotFound && status != http.StatusGone {
 		return nil, fmt.Errorf("HTTP %d", status)
 	}
 	mediaType, _, err := mime.ParseMediaType(response.Header.Get("Content-Type"))
@@ -148,6 +149,9 @@ func readResponse(response *http.Response) ([]byte, error) {
 	}
 	if blockedTitle(data) {
 		return nil, fmt.Errorf("%w: access challenge page", ErrBlocked)
+	}
+	if status == http.StatusNotFound || status == http.StatusGone || removedPage(data) {
+		return nil, fmt.Errorf("%w: HTTP %d", ErrRemoved, status)
 	}
 	return data, nil
 }

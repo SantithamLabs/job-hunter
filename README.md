@@ -48,6 +48,16 @@ pauses. Individual failures continue and produce a non-zero exit status. Access
 blocks, rate-limit responses and redirects away from the requested page stop the
 run. Saved IDs go to stdout as JSON lines; errors and totals go to stderr.
 
+Use `go run ./cmd/importer refresh --limit 10` to recheck saved Arbeitsagentur
+detail pages independently of the seven-day search window, including previously
+unavailable postings. It updates content and availability without deleting jobs;
+retrieval failures preserve the previous data. A past `validThrough` deadline marks
+a successfully read posting expired; confirmed missing pages are marked removed.
+`refresh --help` lists the shared timing options. If the summary reports
+`hasMore: true`, continue with `--after-id` set to its `lastSourceId` after a
+successful batch. Retry failed batches with the same cursor. Start the next full
+refresh at zero to revisit earlier postings.
+
 The default HTTP address is `127.0.0.1:8080`; override it with `HTTP_ADDR`.
 `GET /health/live` checks liveness; `GET /health/ready` also checks the database
 and returns HTTP 503 when it is unavailable.

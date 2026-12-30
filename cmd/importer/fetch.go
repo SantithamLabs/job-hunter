@@ -35,9 +35,7 @@ func parseFetch(args []string, output io.Writer) (arbeitsagentur.SearchOptions, 
 	flags.IntVar(&options.Radius, "radius", 0, "search radius in kilometres (0: portal default; maximum 200)")
 	flags.IntVar(&options.Limit, "limit", 10, "maximum distinct detail pages attempted, including failures")
 	flags.IntVar(&options.MaxPages, "max-pages", 20, "maximum search pages across all terms")
-	flags.DurationVar(&options.Interval, "interval", 5*time.Second, "minimum pause between all HTTP request starts (1s to 1h)")
-	flags.DurationVar(&options.Timeout, "timeout", 20*time.Second, "timeout per HTTP request (maximum 10m)")
-	flags.IntVar(&options.Retries, "retries", 2, "additional attempts for transient failures (0 to 5)")
+	requestFlags(flags, &options.RequestOptions)
 	if err := flags.Parse(args); err != nil {
 		return options, err
 	}
@@ -49,4 +47,10 @@ func parseFetch(args []string, output io.Writer) (arbeitsagentur.SearchOptions, 
 	}
 	options.Terms = terms
 	return options, options.Validate()
+}
+
+func requestFlags(flags *flag.FlagSet, options *arbeitsagentur.RequestOptions) {
+	flags.DurationVar(&options.Interval, "interval", 5*time.Second, "minimum pause between all HTTP request starts (1s to 1h)")
+	flags.DurationVar(&options.Timeout, "timeout", 20*time.Second, "timeout per HTTP request (maximum 10m)")
+	flags.IntVar(&options.Retries, "retries", 2, "additional attempts for transient failures (0 to 5)")
 }
