@@ -28,6 +28,26 @@ updates the existing job; individual errors are reported while other postings
 continue, with a non-zero exit status if any failed. Missing optional fields
 replace previous values with unknown values, including a previously stored salary.
 
+For a small live import:
+
+```bash
+go run ./cmd/importer fetch --where "Hessen (Bundesland)" --what "Fachinformatiker/in Systemintegration" --limit 2
+```
+
+Repeat `--what` for overlapping searches; without it the terms are `IT`,
+`Fachinformatiker/in Systemintegration` and `Softwaretester`. `--where` accepts
+a location, postcode or region; `--radius` sets the radius in kilometres.
+All search pages retain these filters and `veroeffentlichtseit=7`.
+Detail URLs are deduplicated before retrieval; repeated imports update existing jobs.
+The seven-day search window does not mark older jobs as expired.
+
+`fetch --help` lists limits and timing options. Defaults: ten distinct detail
+page attempts, twenty search pages in total, a shared five-second request interval,
+twenty-second HTTP timeout and two retries for transient errors with increasing
+pauses. Individual failures continue and produce a non-zero exit status. Access
+blocks, rate-limit responses and redirects away from the requested page stop the
+run. Saved IDs go to stdout as JSON lines; errors and totals go to stderr.
+
 The default HTTP address is `127.0.0.1:8080`; override it with `HTTP_ADDR`.
 `GET /health/live` checks liveness; `GET /health/ready` also checks the database
 and returns HTTP 503 when it is unavailable.

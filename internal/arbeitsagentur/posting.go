@@ -86,7 +86,18 @@ func Convert(posting jobposting.Posting) (jobstore.SourcePosting, jobstore.Job, 
 }
 
 func sourcePosting(posting jobposting.Posting) (jobstore.SourcePosting, error) {
-	u, err := url.Parse(posting.URL)
+	source, err := sourcePostingURL(posting.URL)
+	if err != nil {
+		return source, err
+	}
+	if posting.Identifier != "" && posting.Identifier != source.ExternalID {
+		return jobstore.SourcePosting{}, errors.New("identifier does not match the job detail URL")
+	}
+	return source, nil
+}
+
+func sourcePostingURL(rawURL string) (jobstore.SourcePosting, error) {
+	u, err := url.Parse(rawURL)
 	if err != nil || u.Scheme != "https" || u.User != nil ||
 		(u.Host != "www.arbeitsagentur.de" && u.Host != "arbeitsagentur.de") {
 		return jobstore.SourcePosting{}, errors.New("url must be an HTTPS job detail URL on arbeitsagentur.de")
@@ -94,9 +105,6 @@ func sourcePosting(posting jobposting.Posting) (jobstore.SourcePosting, error) {
 	reference, ok := strings.CutPrefix(u.Path, "/jobsuche/jobdetail/")
 	if !ok || !referencePattern.MatchString(reference) {
 		return jobstore.SourcePosting{}, errors.New("url must contain a job detail reference")
-	}
-	if posting.Identifier != "" && posting.Identifier != reference {
-		return jobstore.SourcePosting{}, errors.New("identifier does not match the job detail URL")
 	}
 	u.Host = "www.arbeitsagentur.de"
 	u.Path = "/jobsuche/jobdetail/" + reference
