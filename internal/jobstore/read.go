@@ -126,7 +126,7 @@ func readContacts(ctx context.Context, tx pgx.Tx, jobID int64) ([]Contact, error
 
 func readSources(ctx context.Context, tx pgx.Tx, jobID int64) ([]SourcePosting, error) {
 	rows, err := tx.Query(ctx, `SELECT js.id, s.id, s.name, s.base_url,
-		COALESCE(js.external_id, ''), js.url, js.status, js.first_seen_at, js.last_seen_at
+		COALESCE(js.external_id, ''), js.url, js.status, js.first_seen_at, js.last_seen_at, js.updated_at
 		FROM job_sources js JOIN sources s ON s.id = js.source_id
 		WHERE js.job_id = $1 ORDER BY js.id`, jobID)
 	if err != nil {
@@ -135,7 +135,7 @@ func readSources(ctx context.Context, tx pgx.Tx, jobID int64) ([]SourcePosting, 
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (SourcePosting, error) {
 		var source SourcePosting
 		err := row.Scan(&source.ID, &source.SourceID, &source.Name, &source.BaseURL,
-			&source.ExternalID, &source.URL, &source.Status, &source.FirstSeenAt, &source.LastSeenAt)
+			&source.ExternalID, &source.URL, &source.Status, &source.FirstSeenAt, &source.LastSeenAt, &source.UpdatedAt)
 		return source, err
 	})
 }

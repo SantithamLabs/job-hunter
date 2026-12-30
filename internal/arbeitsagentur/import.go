@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/haikoschol/job-hunter/internal/jobposting"
 	"github.com/haikoschol/job-hunter/internal/jobstore"
@@ -29,7 +30,7 @@ func Import(ctx context.Context, options SearchOptions, store postingStore, outp
 	if err := options.Validate(); err != nil {
 		return ImportStats{}, err
 	}
-	fetcher := newFetcher(options, logger)
+	fetcher := newFetcher(options.RequestOptions, logger)
 	return importPages(ctx, options, fetcher.get, store, output, logger)
 }
 
@@ -158,7 +159,16 @@ func parseFetchedPosting(data []byte, rawURL string) (jobstore.SourcePosting, jo
 	// Syndicated postings advertise an external URL; the retrieved portal page
 	// and its matching reference identify the source we actually imported.
 	posting.URL = requested.URL
-	return Convert(posting)
+	source, job, err := Convert(posting)
+	if err != nil {
+		return source, job, err
+	}
+	source.Status, err = postingAvailability(posting.ValidThrough, time.Now())
+	if err != nil {
+		return source, job, err
+	}
+	job.Status = source.Status
+	return source, job, nil
 }
 
 func importResult(stats ImportStats) error {
